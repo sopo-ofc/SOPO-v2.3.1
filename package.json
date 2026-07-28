@@ -1,0 +1,44 @@
+{
+  "name": "sopo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SOPO — Sistema De Organização De Partidas Online",
+  "type": "module",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24.17.0",
+    "pnpm": ">=11.15.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:app": "concurrently --kill-others --names servidor,painel --prefix-colors blue,green \"pnpm --filter @sopo/server dev\" \"pnpm --filter @sopo/web dev\"",
+    "check": "pnpm db:generate && pnpm check:code && pnpm typecheck && pnpm test && pnpm build && pnpm verify:runtime",
+    "check:code": "biome check .",
+    "security:audit": "pnpm audit --audit-level high",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit --project jsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview:discord": "node scripts/preview-discord-ui.mjs",
+    "build": "pnpm db:generate && pnpm --recursive --if-present run build",
+    "verify:runtime": "node scripts/verify-runtime.mjs",
+    "db:generate": "pnpm --filter @sopo/database db:generate",
+    "db:migrate": "pnpm --filter @sopo/database db:migrate",
+    "db:migrate:create": "pnpm --filter @sopo/database db:migrate:create",
+    "db:studio": "pnpm --filter @sopo/database db:studio",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "logs": "docker compose --profile production logs --follow app caddy postgres"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.5",
+    "@types/node": "24.9.2",
+    "concurrently": "10.0.3",
+    "esbuild": "0.28.1",
+    "tsx": "4.23.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.10"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "brand": {
+    "name": "SOPO",
+    "fullName": "Sistema De Organização De Partidas Online"
+  },
+  "system": {
+    "ready": "O SOPO está pronto.",
+    "discordDisabled": "A conexão com o Discord está desativada neste ambiente.",
+    "unexpectedError": "Ocorreu um erro inesperado. A equipe responsável foi avisada.",
+    "outdatedCommand": "Este comando pertence a uma versão anterior do SOPO. Aguarde alguns segundos e use o comando mais recente.",
+    "operationInProgress": "⏳ Sua operação anterior ainda está em andamento. Aguarde um instante e tente novamente.",
+    "outdatedButton": "Este botão pertence a uma versão anterior. Use o painel mais recente do Score Mundial.",
+    "wrongChannel": "Este comando só pode ser usado em {channelMention}."
+  },
+  "profile": {
+    "create": "Criar perfil",
+    "alreadyExists": "Você já possui um perfil ativo.",
+    "choosePosition": "Escolha exatamente uma posição para o seu perfil.",
+    "chooseNewPosition": "Escolha sua nova posição.",
+    "created": "Perfil criado com 500 MMR na posição {position}.",
+    "createdRolePending": "O perfil foi criado, mas não consegui atualizar o cargo de posição. Avise a administração.",
+    "changed": "Sua posição foi alterada para {position}.",
+    "changedRolePending": "A posição foi salva, mas não consegui atualizar o cargo no Discord. Avise a administração.",
+    "notFound": "Este membro ainda não possui um perfil ativo.",
+    "positionLocked": "A posição não pode ser alterada enquanto você participa de uma partida ativa.",
+    "personalTitle": "Placar de {name}",
+    "position": "Posição",
+    "rank": "Ranque",
+    "record": "Vitórias e derrotas",
+    "winRate": "Aproveitamento",
+    "worldPosition": "Posição mundial",
+    "outsideRanking": "Fora do Score Mundial por inatividade",
+    "changePosition": "Alterar posição",
+    "createTitle": "⚽ Crie seu perfil de jogador",
+    "changePositionTitle": "🔁 Alterar posição",
+    "startingRank": "Sua carreira começa com **500 MMR** no ranque **Amador**.",
+    "positionFooter": "A posição poderá ser alterada fora de partidas ativas.",
+    "summary": "Seu resumo competitivo oficial e o progresso até o próximo ranque.",
+    "viewRanking": "Ver Score Mundial",
+    "positionDetails": {
+      "GOALKEEPER": "Protege o gol da equipe",
+      "DEFENDER": "Organiza a linha defensiva",
+      "MIDFIELDER": "Conecta defesa e ataque",
+      "FORWARD": "Lidera as jogadas ofensivas"
+    },
+    "fallbackName": "Jogador"
+  },
+  "ranking": {
+    "title": "Score Mundial",
+    "description": "Ranque oficial de jogadores do SOPO. Dez jogadores por página.",
+    "empty": "Nenhum jogador ativo aparece no placar neste momento.",
+    "page": "Página {page} de {totalPages} • {totalItems} jogadores",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "myScore": "Meu placar",
+    "publicDescription": "**Ranking oficial de jogadores do SOPO.**\nUse os botões abaixo para criar seu perfil, consultar seu placar ou navegar.",
+    "publicFooter": "Atualização automática • Horário de Brasília",
+    "ephemeralDescription": "Classificação oficial atualizada. Use as setas para navegar."
+  }
+}

@@ -1,0 +1,299 @@
+/* ===========================================================================
+   STRIKERS CLUB — sistema de design (redesign). Branco quente predominante,
+   preto grafite e amarelo #FFBF00. Cards limpos (borda discreta, sombra suave),
+   tipografia condensada (Barlow Condensed) nos títulos. Mantém os ganchos de
+   classe usados pelo App.jsx (.header, .sporty-card, .home-hero, .site-footer…).
+   =========================================================================== */
+
+:root {
+  color-scheme: light dark;
+  --sopo-yellow: #FFBF00;
+  --sopo-yellow-hover: #E5AA00;
+  --sopo-gold: #FFBF00; /* alias retrocompatível */
+  --sopo-gold-bright: #FFBF00;
+  --sopo-white: #F7F7F5;
+  --sopo-graphite: #11151C;
+  --sopo-bg: #090B0F;
+}
+
+@property --sopo-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-attachment: fixed;
+}
+
+/* Fundo predominantemente branco quente (claro) / grafite quase-preto (escuro). Textura mínima. */
+[data-mantine-color-scheme="light"] body {
+  background: var(--sopo-white);
+}
+[data-mantine-color-scheme="dark"] body {
+  background: var(--sopo-bg);
+}
+
+/* Cabeçalho: faixa limpa com um fio amarelo embaixo. */
+.header {
+  position: relative;
+  backdrop-filter: blur(12px);
+}
+[data-mantine-color-scheme="light"] .header {
+  background: rgb(247 247 245 / 90%);
+  border-bottom: 1px solid #ececec;
+}
+[data-mantine-color-scheme="dark"] .header {
+  background: rgb(9 11 15 / 88%);
+  border-bottom: 1px solid #1a1e25;
+}
+.header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sopo-yellow), transparent);
+  opacity: 0.6;
+}
+
+/* Herói de aba (cabeçalho de página): título condensado + barra amarela. */
+.hero {
+  position: relative;
+  padding: 2.5rem 0 1rem;
+  isolation: isolate;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -1rem -2rem auto auto;
+  z-index: -1;
+  width: min(120px, 30%);
+  height: 130%;
+  background: repeating-linear-gradient(-52deg, var(--sopo-yellow) 0 8px, transparent 8px 20px);
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%);
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-family: "Barlow Condensed", Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  font-weight: 800;
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  line-height: 1;
+}
+.hero h1::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 0.7rem;
+  border-radius: 3px;
+  background: var(--sopo-yellow);
+}
+.sporty-title {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Cards LIMPOS: sem borda dourada animada. Raio 16, borda discreta, sombra suave, sobe 2px no hover. */
+.sporty-card {
+  position: relative;
+  border-radius: 16px;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+.sporty-card:hover {
+  transform: translateY(-2px);
+}
+[data-mantine-color-scheme="light"] .sporty-card {
+  background: #fff;
+  border-color: #ececec;
+  box-shadow: 0 1px 2px rgb(16 16 16 / 5%), 0 8px 22px rgb(16 16 16 / 4%);
+}
+[data-mantine-color-scheme="dark"] .sporty-card {
+  background: var(--sopo-graphite);
+  border-color: #20252e;
+  box-shadow: none;
+}
+
+/* Painel de destaque: agora é um painel limpo (sem moldura girando). */
+.sporty-frame {
+  position: relative;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sporty-card {
+    transition: none;
+  }
+}
+
+/* ── Página inicial, banner do clube e rodapé (imagens reais) ── */
+
+/* Hero da home: arte real de comemoração de gol, escurecida à esquerda para o texto ser legível. */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, rgb(9 11 15 / 94%) 0%, rgb(9 11 15 / 74%) 46%, rgb(9 11 15 / 22%) 100%),
+    url("/home-hero.png") center 24% / cover no-repeat;
+}
+.home-hero__inner {
+  position: relative;
+  padding: clamp(2rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 3rem);
+  max-width: 42rem;
+}
+.home-hero__title {
+  font-family: "Barlow Condensed", Inter, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+/* Faixa panorâmica do time no topo de "Meu Clube". */
+.club-banner {
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 6;
+  background: url("/team-photo.png") center 26% / cover no-repeat;
+  box-shadow: inset 0 -70px 70px -34px rgb(9 11 15 / 92%);
+}
+
+/* Rodapé preto com faixa diagonal amarela à direita. */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  background: #0b0d11;
+}
+.site-footer::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 170px;
+  background: repeating-linear-gradient(-45deg, var(--sopo-yellow) 0 10px, #0b0d11 10px 22px);
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%);
+  mask-image: linear-gradient(90deg, transparent, #000 60%);
+  pointer-events: none;
+}
+@media (max-width: 48em) {
+  .site-footer::after {
+    width: 96px;
+  }
+}
+
+/* Acento do wordmark: amarelo no escuro, dourado escuro (legível) no claro. */
+[data-mantine-color-scheme="dark"] .brand-accent {
+  color: var(--sopo-yellow);
+}
+[data-mantine-color-scheme="light"] .brand-accent {
+  color: #a07800;
+}
+
+/* Navegação (abas) em caixa alta e espaçada; ativa em amarelo. */
+.mantine-Tabs-tab {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  font-family: "Barlow Condensed", Inter, sans-serif;
+  font-size: 1rem;
+}
+.mantine-Tabs-tab[data-active] {
+  color: var(--sopo-yellow);
+  border-color: var(--sopo-yellow);
+}
+
+/* Cabeçalhos de tabela em caixa alta e espaçados. */
+.mantine-Table-th {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ── Polimento de página (redesign) — só estilo, sobre os dados reais ── */
+
+/* Tabelas com mais respiro nas linhas e hover sutil, como no redesign. */
+.mantine-Table-td {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+.mantine-Table-tbody .mantine-Table-tr {
+  transition: background 160ms ease;
+}
+[data-mantine-color-scheme="light"] .mantine-Table-tbody .mantine-Table-tr:hover {
+  background: #fbfbfa;
+}
+[data-mantine-color-scheme="dark"] .mantine-Table-tbody .mantine-Table-tr:hover {
+  background: #161b22;
+}
+
+/* Etiquetas de seção como "eyebrow" do redesign (caixa alta, bem espaçada). */
+.hero .mantine-Badge-root {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* Aba ativa com sublinhado amarelo mais firme. */
+.mantine-Tabs-list {
+  border-bottom-width: 1px;
+}
+.mantine-Tabs-tab[data-active]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sopo-yellow);
+}
+.mantine-Tabs-tab {
+  position: relative;
+}
+
+/* Tique amarelo antes dos títulos de seção (assinatura do redesign). */
+.sporty-title::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 3px;
+  background: var(--sopo-yellow);
+  border-radius: 3px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+/* Efeitos de fade (2.2.1): fade-in suave ao montar cards/listas e uma máscara de fade-out no rodapé
+   de listas longas, para os pódios e rankings ficarem mais vivos. */
+@keyframes sopo-fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sopo-fade-in { animation: sopo-fade-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sopo-fade-in-2 { animation: sopo-fade-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Pódio: coluna cresce para preencher o painel; a foto é o destaque. */
+.podium-grid { width: 100%; }
+.podium-slot { flex: 1 1 0; min-width: 0; transition: transform 220ms ease; }
+.podium-slot:hover { transform: translateY(-4px); }
+.podium-photo {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+/* Máscara de fade-out no fim de listas longas (rankings/clubes). */
+.sopo-fade-list { position: relative; }
+.sopo-fade-list::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
+  pointer-events: none; border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
+  background: linear-gradient(to bottom, transparent, var(--mantine-color-body));
+}

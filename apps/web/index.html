@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A0A0A" />
+    <meta
+      name="description"
+      content="STRIKERS CLUB — campeonatos, clubes e ranking"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>STRIKERS CLUB</title>
+    <script>
+      // Aplica o tema salvo (claro/escuro) antes do React montar, evitando o "flash" de tema errado.
+      // Usa a mesma chave do gerenciador de tema do Mantine; padrão claro.
+      try {
+        var sopoScheme = localStorage.getItem("mantine-color-scheme-value") || "light";
+        document.documentElement.setAttribute("data-mantine-color-scheme", sopoScheme);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "@sopo/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.js",
+    "build": "node build.mjs",
+    "start": "node --enable-source-maps dist/index.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.3.0",
+    "@fastify/helmet": "13.1.0",
+    "@fastify/rate-limit": "11.1.0",
+    "@fastify/static": "10.1.2",
+    "@napi-rs/canvas": "1.0.2",
+    "@sopo/config": "workspace:*",
+    "@sopo/contracts": "workspace:*",
+    "@sopo/core": "workspace:*",
+    "@sopo/database": "workspace:*",
+    "@sopo/i18n": "workspace:*",
+    "discord.js": "14.27.0",
+    "dotenv": "17.4.2",
+    "fastify": "5.10.0",
+    "pg-boss": "12.26.2",
+    "pino": "10.3.1"
+  }
+}

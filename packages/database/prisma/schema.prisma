@@ -1,0 +1,954 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum PlayerProfileStatus {
+  ACTIVE
+  ANONYMIZED
+}
+
+enum PlayerPosition {
+  GOALKEEPER
+  DEFENDER
+  MIDFIELDER
+  FORWARD
+}
+
+enum MmrEntryReason {
+  PROFILE_CREATED
+  MATCH_RESULT
+  TOURNAMENT_RESULT
+  PENALTY
+  ADMIN_ADJUSTMENT
+  REVERSAL
+}
+
+enum PlayerPositionChangeReason {
+  PROFILE_CREATED
+  SELF_SERVICE
+  RECRUITMENT
+}
+
+enum PlayerActivityType {
+  PROFILE_CREATED
+  POSITION_CHANGED
+  MATCH_COMPLETED
+  RANKING_HIDDEN
+  RANKING_RESTORED
+  PROFILE_ANONYMIZED
+}
+
+enum ClubStatus {
+  PROVISIONING
+  ACTIVE
+  DISSOLVING
+  DISSOLVED
+}
+
+enum ClubLeague {
+  LEAGUE_A
+  LEAGUE_B
+  LEAGUE_C
+  LEAGUE_D
+  WAITING_LEAGUE_D
+}
+
+/// Origem de idioma do clube para o limite de vagas (60 clubes de origem inglesa, 40 de origem
+/// português+espanhol somadas), definida uma única vez na aprovação a partir do cargo de idioma do
+/// fundador, com a mesma prioridade de `resolveLocaleFromRoleFlags` (inglês > português > espanhol).
+enum ClubOriginLanguage {
+  ENGLISH
+  PORTUGUESE_SPANISH
+}
+
+/// Resultado de um clube num fechamento mensal de liga (RF-CLB-003/004): promoção, rebaixamento,
+/// promoção de preenchimento (liga superior com menos de 5 clubes ativos), permanência, ou entrada
+/// e saída da lista de espera da Liga D.
+enum ClubMonthlyMovement {
+  PROMOTED
+  RELEGATED
+  FILL_PROMOTED
+  STAYED
+  RELEGATED_TO_WAITLIST
+  PROMOTED_FROM_WAITLIST
+  WAITLIST_STAYED
+}
+
+/// Etapas da candidatura de contratação/transferência (RF-CON). `SELECTING_CLUB` e
+/// `SELECTING_POSITION` cobrem as escolhas do candidato logo após abrir o post no fórum;
+/// `AWAITING_DECISION` é o painel privado de votação da Diretoria; `APPROVED` abre a janela de
+/// 24 horas para assinatura ou cancelamento.
+enum ClubHiringCandidacyStatus {
+  SELECTING_CLUB
+  SELECTING_POSITION
+  AWAITING_DECISION
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  SIGNED
+}
+
+enum ClubHiringVoteDecision {
+  APPROVE
+  REJECT
+}
+
+enum ClubCreationStatus {
+  DRAFT
+  SELECTING_MEMBERS
+  SELECTING_DIRECTORS
+  AWAITING_CONSENT
+  PENDING_ADMIN
+  PROVISIONING
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum ClubInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum ClubLeadershipCaseType {
+  DIRECTOR_SUBSTITUTION
+  FOUNDER_SUCCESSION
+}
+
+enum ClubLeadershipCaseStatus {
+  PENDING
+  APPROVED
+  EXPIRED
+  CANCELLED
+}
+
+enum ClubBoardVoteDecision {
+  REMOVE
+  KEEP
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  action         String
+  actorDiscordId String?
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorDiscordId, createdAt])
+}
+
+model OutboxEvent {
+  id          String       @id @default(uuid())
+  type        String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?    @db.Timestamptz(3)
+  lastError   String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([type, createdAt])
+}
+
+model PlayerProfile {
+  id                     String              @id @default(uuid())
+  anonymousId            String              @unique @default(uuid())
+  discordUserId          String?             @unique
+  displayName            String?
+  discordAvatarUrl       String?
+  status                 PlayerProfileStatus @default(ACTIVE)
+  position               PlayerPosition
+  mmr                    Int                 @default(500)
+  wins                   Int                 @default(0)
+  losses                 Int                 @default(0)
+  activeMatchLockCount   Int                 @default(0)
+  rankingVisible         Boolean             @default(true)
+  lastCompletedMatchAt   DateTime?           @db.Timestamptz(3)
+  inactiveSince          DateTime?           @db.Timestamptz(3)
+  anonymizedAt           DateTime?           @db.Timestamptz(3)
+  // Vínculo com a Steam (2.0.0). `steamId` é o SteamID64; os campos de exibição e o cache de
+  // estatísticas (`steamData`: jogando agora, conquistas, totais de carreira, posse/tempo de jogo)
+  // são preenchidos no login e atualizados periodicamente. Todos anuláveis e limpos na anonimização.
+  steamId                String?             @unique
+  steamPersonaName       String?
+  steamAvatarUrl         String?
+  steamProfileUrl        String?
+  steamLinkedAt          DateTime?           @db.Timestamptz(3)
+  steamData              Json?
+  steamFetchedAt         DateTime?           @db.Timestamptz(3)
+  creationIdempotencyKey String              @unique
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+
+  mmrEntries      MmrLedgerEntry[]
+  positionChanges PlayerPositionChange[]
+  activityEvents  PlayerActivityEvent[]
+  clubMemberships ClubMembership[]
+  clubInvitations ClubCreationInvitation[]
+  clubCreations   ClubCreationRequest[]    @relation("ClubCreationFounder")
+  activeClubDraft ClubCreationRequest?     @relation("ActiveClubCreationFounder")
+  hiringCandidacies      ClubHiringCandidacy[] @relation("HiringCandidate")
+  activeHiringCandidacy  ClubHiringCandidacy?  @relation("ActiveHiringCandidate")
+  hiringVotes            ClubHiringVote[]
+
+  matchParticipations MatchParticipant[]
+  matchVotes          MatchVote[]
+  matchLockouts       MatchPlayerLockout[]
+  championshipLineups ChampionshipLineup[]
+
+  @@index([status, rankingVisible, mmr])
+  @@index([lastCompletedMatchAt])
+  @@index([createdAt])
+}
+
+model MmrLedgerEntry {
+  id              String         @id @default(uuid())
+  profileId       String
+  requestedAmount Int
+  appliedAmount   Int
+  balanceBefore   Int
+  balanceAfter    Int
+  reason          MmrEntryReason
+  sourceType      String?
+  sourceId        String?
+  actorDiscordId  String?
+  idempotencyKey  String         @unique
+  reversalOfId    String?
+  metadata        Json?
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+
+  profile    PlayerProfile    @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  reversalOf MmrLedgerEntry?  @relation("MmrLedgerReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversals  MmrLedgerEntry[] @relation("MmrLedgerReversal")
+
+  @@index([profileId, createdAt])
+  @@index([sourceType, sourceId])
+  @@index([reversalOfId])
+}
+
+model PlayerPositionChange {
+  id             String                     @id @default(uuid())
+  profileId      String
+  fromPosition   PlayerPosition?
+  toPosition     PlayerPosition
+  reason         PlayerPositionChangeReason
+  actorDiscordId String?
+  idempotencyKey String                     @unique
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@index([profileId, createdAt])
+}
+
+model PlayerActivityEvent {
+  id             String             @id @default(uuid())
+  profileId      String
+  type           PlayerActivityType
+  idempotencyKey String?            @unique
+  metadata       Json?
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@index([profileId, createdAt])
+  @@index([type, createdAt])
+}
+
+model PlayerRankingPanel {
+  guildId     String    @id
+  channelId   String
+  messageId   String    @unique
+  recoveredAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model Club {
+  id                              String     @id @default(uuid())
+  anonymousId                     String     @unique @default(uuid())
+  guildId                         String
+  name                            String?
+  normalizedName                  String?
+  activeNameKey                   String?    @unique
+  colorHex                        String?
+  crestUrl                        String?
+  country                         String?
+  status                          ClubStatus @default(PROVISIONING)
+  league                          ClubLeague @default(LEAGUE_D)
+  clubPoints                      Int        @default(0)
+  originLanguage                  ClubOriginLanguage?
+  monthlyTitles                   Int        @default(0)
+  championshipTitles              Int        @default(0)
+  monthlyMatchWins                Int        @default(0)
+  monthlyGoalsFor                 Int        @default(0)
+  monthlyGoalsAgainst             Int        @default(0)
+  discordRoleId                   String?    @unique
+  discordCategoryId               String?    @unique
+  discordTextChannelId            String?    @unique
+  discordVoiceChannelId           String?    @unique
+  memberRegularizationStartedAt   DateTime?  @db.Timestamptz(3)
+  memberRegularizationDueAt       DateTime?  @db.Timestamptz(3)
+  leadershipRegularizationStartedAt DateTime? @db.Timestamptz(3)
+  leadershipRegularizationDueAt   DateTime?  @db.Timestamptz(3)
+  provisioningAttempts            Int        @default(0)
+  provisioningLastError           String?
+  approvedAt                       DateTime   @db.Timestamptz(3)
+  dissolvedAt                      DateTime?  @db.Timestamptz(3)
+  createdAt                        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt                        DateTime   @updatedAt @db.Timestamptz(3)
+
+  memberships    ClubMembership[]
+  creationRequest ClubCreationRequest?
+  leadershipCases   ClubLeadershipCase[]
+  boardRemovalCases ClubBoardRemovalCase[]
+  monthlyClosings   ClubMonthlyClosing[]
+  hiringCandidacies       ClubHiringCandidacy[] @relation("HiringDestinationClub")
+  originHiringCandidacies ClubHiringCandidacy[] @relation("HiringOriginClub")
+  championshipEntries     ChampionshipEntry[]
+
+  @@index([guildId, status, league, clubPoints])
+  @@index([memberRegularizationDueAt])
+  @@index([leadershipRegularizationDueAt])
+  @@index([approvedAt])
+  @@index([guildId, originLanguage, status])
+}
+
+model ClubMembership {
+  id              String    @id @default(uuid())
+  clubId          String
+  profileId       String
+  isFounder       Boolean   @default(false)
+  isDirector      Boolean   @default(false)
+  joinedAt        DateTime  @db.Timestamptz(3)
+  leftAt          DateTime? @db.Timestamptz(3)
+  departureReason String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  club    Club          @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  boardRemovalCases ClubBoardRemovalCase[]
+
+  @@index([clubId, leftAt])
+  @@index([profileId, leftAt])
+}
+
+model ClubCreationRequest {
+  id                       String             @id @default(uuid())
+  guildId                  String
+  threadId                 String             @unique
+  founderProfileId         String
+  activeFounderProfileId   String?            @unique
+  name                     String?
+  normalizedName           String?
+  activeNameKey            String?            @unique
+  colorHex                 String?
+  country                  String?
+  status                   ClubCreationStatus @default(DRAFT)
+  draftExpiresAt           DateTime            @db.Timestamptz(3)
+  consentExpiresAt         DateTime?           @db.Timestamptz(3)
+  adminMessageId           String?             @unique
+  adminDiscordUserId       String?
+  decisionReason           String?
+  cancellationReason       String?
+  decidedAt                DateTime?           @db.Timestamptz(3)
+  clubId                   String?              @unique
+  idempotencyKey           String               @unique
+  createdAt                DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime             @updatedAt @db.Timestamptz(3)
+
+  founderProfile       PlayerProfile  @relation("ClubCreationFounder", fields: [founderProfileId], references: [id], onDelete: Restrict)
+  activeFounderProfile PlayerProfile? @relation("ActiveClubCreationFounder", fields: [activeFounderProfileId], references: [id], onDelete: Restrict)
+  invitations         ClubCreationInvitation[]
+  club                Club?          @relation(fields: [clubId], references: [id], onDelete: Restrict)
+
+  @@index([guildId, status, createdAt])
+  @@index([draftExpiresAt])
+  @@index([consentExpiresAt])
+}
+
+model ClubCreationInvitation {
+  id                String               @id @default(uuid())
+  requestId         String
+  profileId         String
+  isDirector        Boolean              @default(false)
+  status            ClubInvitationStatus @default(PENDING)
+  deliveryChannelId String?
+  deliveryMessageId String?              @unique
+  deliveredAt       DateTime?            @db.Timestamptz(3)
+  respondedAt       DateTime?            @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+
+  request ClubCreationRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  profile PlayerProfile       @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, profileId])
+  @@index([profileId, status])
+}
+
+/// Cobre a substituição de diretor pelo fundador (RF-DIS-007, sem prazo) e, com `mandatory = true`
+/// e `expiresAt` preenchido, a reposição obrigatória de 5 dias após a saída de um diretor ou a
+/// sucessão do fundador (RF-DIS-008). Para `FOUNDER_SUCCESSION`, a concordância dos dois diretores
+/// remanescentes é registrada em `ClubLeadershipCaseApproval`; para `DIRECTOR_SUBSTITUTION`, o
+/// fundador escolhe sozinho e só o aceite do indicado (`nomineeAcceptedAt`) é necessário.
+model ClubLeadershipCase {
+  id                       String                   @id @default(uuid())
+  clubId                   String
+  type                     ClubLeadershipCaseType
+  outgoingProfileId        String?
+  nomineeProfileId         String?
+  nomineeAcceptedAt        DateTime?                @db.Timestamptz(3)
+  initiatedByDiscordUserId String?
+  mandatory                Boolean                  @default(false)
+  expiresAt                DateTime?                @db.Timestamptz(3)
+  status                   ClubLeadershipCaseStatus @default(PENDING)
+  decidedAt                DateTime?                @db.Timestamptz(3)
+  createdAt                DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                 @updatedAt @db.Timestamptz(3)
+
+  club      Club                         @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  approvals ClubLeadershipCaseApproval[]
+  hiringCandidacy ClubHiringCandidacy?
+
+  @@index([clubId, type, status])
+  @@index([expiresAt])
+}
+
+/// Um voto de concordância de um dos dois diretores remanescentes para o mesmo indicado, exigido
+/// somente em `FOUNDER_SUCCESSION` (RF-DIS-008: "os dois diretores deverão concordar com o
+/// sucessor"). Duas linhas distintas apontando para o mesmo `nomineeProfileId` completam a
+/// concordância.
+model ClubLeadershipCaseApproval {
+  id                String   @id @default(uuid())
+  caseId            String
+  directorProfileId String
+  nomineeProfileId  String
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  case ClubLeadershipCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, directorProfileId])
+}
+
+/// Votação da Diretoria para remover um jogador comum (RF-DIS-006). Prazo máximo de 12 horas;
+/// encerra assim que dois votos iguais forem alcançados.
+model ClubBoardRemovalCase {
+  id                      String                   @id @default(uuid())
+  clubId                  String
+  targetMembershipId      String
+  proposedByDiscordUserId String
+  reason                  String
+  status                  ClubLeadershipCaseStatus @default(PENDING)
+  expiresAt               DateTime                 @db.Timestamptz(3)
+  decidedAt               DateTime?                @db.Timestamptz(3)
+  createdAt               DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                 @updatedAt @db.Timestamptz(3)
+
+  club   Club                   @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  target ClubMembership         @relation(fields: [targetMembershipId], references: [id], onDelete: Restrict)
+  votes  ClubBoardRemovalVote[]
+
+  @@index([clubId, status])
+  @@index([expiresAt])
+}
+
+model ClubBoardRemovalVote {
+  id                 String                @id @default(uuid())
+  caseId             String
+  voterDiscordUserId String
+  decision           ClubBoardVoteDecision
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+
+  case ClubBoardRemovalCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, voterDiscordUserId])
+}
+
+/// Um registro por clube por mês fechado (RF-CLB-004). Imutável após criado: correções
+/// posteriores de MMR/estatísticas podem ser feitas com nota de auditoria em outro lugar, mas
+/// nunca recalculam a classificação oficial arquivada aqui nem desfazem a promoção/rebaixamento
+/// já aplicada. `closingMonth` identifica o mês que fechou (ex.: "2026-07", fuso
+/// America/Sao_Paulo), e a constraint única por `[guildId, closingMonth, clubId]` garante que o
+/// job de fechamento seja idempotente por clube mesmo se reexecutado após uma queda do bot.
+model ClubMonthlyClosing {
+  id               String              @id @default(uuid())
+  guildId          String
+  closingMonth     String
+  clubId           String
+  leagueBefore     ClubLeague
+  leagueAfter      ClubLeague
+  movement         ClubMonthlyMovement
+  pointsFinal      Int
+  positionInLeague Int
+  titles           Int
+  matchWins        Int
+  goalsFor         Int
+  goalsAgainst     Int
+  tieBreakNote     String?
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Restrict)
+
+  @@unique([guildId, closingMonth, clubId])
+  @@index([guildId, closingMonth])
+}
+
+/// Candidatura de contratação/transferência (RF-CON), aberta pelo post no fórum `ENTRE PARA UM
+/// CLUBE` com título `/entrar-clube`, `/join-club` ou `/unirse-club`. `originClubId` nulo
+/// significa contratação simples; preenchido significa transferência (o vínculo de origem só é
+/// desfeito quando o novo contrato é de fato assinado). `activeCandidateProfileId` aplica o truque
+/// de FK única nula em `PlayerProfile.activeHiringCandidacy` para garantir no máximo uma
+/// candidatura ativa por jogador. `privatePanelThreadId` é a thread privada dentro do canal
+/// `CONTRATAÇÃO` visível apenas a quem possuir simultaneamente o cargo global `DIRETORIA` e o
+/// cargo do clube de destino (RF-CON-003) — essa checagem dupla é aplicada na camada do Discord,
+/// não no banco. `requiredLeadershipCaseId` aponta para o `ClubLeadershipCase` de sucessão de
+/// fundador ou substituição de diretor que precisa ser aprovado antes da assinatura, quando o
+/// candidato for fundador ou diretor do clube de origem (RF-CON-005).
+model ClubHiringCandidacy {
+  id                       String                    @id @default(uuid())
+  guildId                  String
+  threadId                 String                    @unique
+  privatePanelThreadId     String?                   @unique
+  candidateProfileId       String
+  activeCandidateProfileId String?                   @unique
+  originClubId             String?
+  destinationClubId        String?
+  position                 PlayerPosition?
+  status                   ClubHiringCandidacyStatus @default(SELECTING_CLUB)
+  requiredLeadershipCaseId String?                   @unique
+  approvedAt               DateTime?                 @db.Timestamptz(3)
+  signatureExpiresAt       DateTime?                 @db.Timestamptz(3)
+  decidedAt                DateTime?                 @db.Timestamptz(3)
+  signedAt                 DateTime?                 @db.Timestamptz(3)
+  cancellationReason       String?
+  idempotencyKey           String                    @unique
+  createdAt                DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                  @updatedAt @db.Timestamptz(3)
+
+  candidateProfile       PlayerProfile        @relation("HiringCandidate", fields: [candidateProfileId], references: [id], onDelete: Restrict)
+  activeCandidateProfile PlayerProfile?       @relation("ActiveHiringCandidate", fields: [activeCandidateProfileId], references: [id], onDelete: Restrict)
+  originClub             Club?                @relation("HiringOriginClub", fields: [originClubId], references: [id], onDelete: Restrict)
+  destinationClub        Club?                @relation("HiringDestinationClub", fields: [destinationClubId], references: [id], onDelete: Restrict)
+  requiredLeadershipCase ClubLeadershipCase?  @relation(fields: [requiredLeadershipCaseId], references: [id], onDelete: Restrict)
+  votes                  ClubHiringVote[]
+
+  @@index([guildId, status, createdAt])
+  @@index([destinationClubId, status])
+  @@index([signatureExpiresAt])
+}
+
+/// Voto de um diretor do clube de destino no painel privado de contratação (RF-CON-004). Fecha
+/// com 2 votos iguais entre os 3 diretores; exceção de Liderança Irregular com 2 diretores exige
+/// unanimidade (aplicada na camada de serviço, não no banco).
+model ClubHiringVote {
+  id                String                  @id @default(uuid())
+  candidacyId       String
+  directorProfileId String
+  decision          ClubHiringVoteDecision
+  createdAt         DateTime                @default(now()) @db.Timestamptz(3)
+
+  candidacy       ClubHiringCandidacy @relation(fields: [candidacyId], references: [id], onDelete: Restrict)
+  directorProfile PlayerProfile       @relation(fields: [directorProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([candidacyId, directorProfileId])
+  @@index([directorProfileId])
+}
+
+model ClubRankingPanel {
+  guildId     String    @id
+  channelId   String
+  messageId   String    @unique
+  recoveredAt DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+/// Modo de uma partida comum (RF-PAR-001): MIX sorteia os times, NORMAL deixa os jogadores
+/// escolherem o lado por botões.
+enum MatchMode {
+  MIX
+  NORMAL
+}
+
+/// Um dos dois lados de uma partida comum. Os dois goleiros ficam sempre em lados opostos.
+enum MatchTeam {
+  TEAM_A
+  TEAM_B
+}
+
+/// Ciclo de vida de uma fila/partida comum (RF-PAR). Estados não terminais (tudo menos COMPLETED e
+/// CANCELLED) são cancelados sem penalidade quando o bot reinicia (RF-PAR-012), já que os prazos
+/// vivem só em memória. UNDER_REVIEW (`EM ANÁLISE`, RF-PAR-011) segura o MMR até um ADMIN decidir.
+enum MatchQueueState {
+  FILLING
+  CHECK_IN
+  TEAM_FORMATION
+  READY_CHECK
+  IN_PROGRESS
+  VOTING
+  UNDER_REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+/// Uma fila de partida comum 5v5/6v6 (RF-PAR). Nasce por um post `/partida` no fórum de partida do
+/// idioma; vira partida quando enche, todos fazem check-in, os times são formados e todos ficam
+/// prontos. `queueNumber` é o identificador crescente exibido como `QUEUE#XXX`.
+model MatchQueue {
+  id                   String          @id @default(uuid())
+  guildId              String
+  queueNumber          Int             @unique @default(autoincrement())
+  forumThreadId        String          @unique
+  teamSize             Int
+  mode                 MatchMode
+  durationMinutes      Int             @default(30)
+  state                MatchQueueState @default(FILLING)
+  creatorDiscordUserId String
+  roomName             String?
+  password             String?
+  teamAChannelId       String?
+  teamBChannelId       String?
+  filledAt             DateTime?       @db.Timestamptz(3)
+  startedAt            DateTime?       @db.Timestamptz(3)
+  votingOpenedAt       DateTime?       @db.Timestamptz(3)
+  winningTeam          MatchTeam?
+  mmrRoll              Int?
+  resultAppliedAt      DateTime?       @db.Timestamptz(3)
+  cancelledReason      String?
+  cancelledAt          DateTime?       @db.Timestamptz(3)
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+
+  participants MatchParticipant[]
+  votes        MatchVote[]
+
+  @@index([guildId, state])
+  @@index([state])
+}
+
+/// Um jogador inscrito numa fila. `isGoalkeeper` marca as duas vagas de goleiro; `team` só é
+/// preenchido na formação dos times; `checkedInAt`/`readyAt` registram o check-in e o PRONTO.
+model MatchParticipant {
+  id            String     @id @default(uuid())
+  queueId       String
+  profileId     String
+  discordUserId String
+  isCreator     Boolean    @default(false)
+  isGoalkeeper  Boolean    @default(false)
+  team          MatchTeam?
+  checkedInAt   DateTime?  @db.Timestamptz(3)
+  readyAt       DateTime?  @db.Timestamptz(3)
+  joinedAt      DateTime   @default(now()) @db.Timestamptz(3)
+
+  queue   MatchQueue    @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@unique([queueId, profileId])
+  @@unique([queueId, discordUserId])
+  @@index([profileId])
+}
+
+/// Voto de resultado de um participante (RF-PAR-009). Um voto por participante, atualizável até a
+/// maioria ser atingida.
+model MatchVote {
+  id            String    @id @default(uuid())
+  queueId       String
+  profileId     String
+  discordUserId String
+  votedTeam     MatchTeam
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  queue   MatchQueue    @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@unique([queueId, profileId])
+  @@index([queueId])
+}
+
+/// Bloqueio de 10 minutos para quem não confirmou o check-in ou o PRONTO (RF-PAR-004/008): impede
+/// entrar ou criar outra fila até `until`. Definitivo, nunca corrigível por ADMIN (RF-PAR-010).
+model MatchPlayerLockout {
+  id            String   @id @default(uuid())
+  profileId     String
+  discordUserId String
+  reason        String
+  until         DateTime @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  profile PlayerProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@index([discordUserId, until])
+  @@index([profileId])
+}
+
+/// Comunidade de idioma de um campeonato (RF-CAM). Só pode existir um campeonato ativo por idioma
+/// de cada vez (decisão do projeto), para dois campeonatos simultâneos não se misturarem.
+enum ChampionshipLanguage {
+  EN
+  ES_BR
+  EU
+}
+
+/// Formato de um campeonato (RF-CAM, 2.0.0). KNOCKOUT é o mata-mata de 8 clubes/7 partidas (padrão
+/// histórico); ROUND_ROBIN é a liga de pontos corridos (todos contra todos, ida e volta). A
+/// pontuação é a mesma: +1 por vitória de partida, +3 e título ao campeão.
+enum ChampionshipFormat {
+  KNOCKOUT
+  ROUND_ROBIN
+  HYBRID
+}
+
+/// Ciclo de vida de um campeonato (RF-CAM). ENROLLING recebe inscrições; SCHEDULING monta a chave e
+/// os horários; IN_PROGRESS disputa as 7 partidas; COMPLETED tem campeão; CANCELLED foi encerrado.
+enum ChampionshipState {
+  ENROLLING
+  SCHEDULING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+/// Situação de uma inscrição de clube (RF-CAM-002): pendente até um ORGANIZADOR decidir; APPROVED
+/// ocupa vaga; WITHDRAWN desistiu (vaga tratada por W.O.).
+enum ChampionshipEntryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Etapa de uma partida na chave (RF-CAM-003/011). AWAITING_RESULT espera o registro dos dois
+/// clubes; RESULT_DISPUTED quando as submissões divergem; COMPLETED aplicou pontos e MMR.
+enum ChampionshipMatchState {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  AWAITING_RESULT
+  RESULT_DISPUTED
+  COMPLETED
+  WALKOVER
+}
+
+/// Como um confronto foi decidido (RF-CAM-008).
+enum ChampionshipDecisionType {
+  REGULATION
+  GOLDEN_GOAL
+  PENALTIES
+  WALKOVER
+}
+
+/// Papel de um jogador na escalação de um confronto de campeonato (RF-CAM-010): titular obrigatório
+/// ou reserva (até três), com confirmação de presença própria.
+enum ChampionshipLineupRole {
+  STARTER
+  RESERVE
+}
+
+/// Um campeonato de 8 clubes (RF-CAM). Gerido pelo cargo ORGANIZADOR, com uma única modalidade
+/// (5v5 ou 6v6) para as sete partidas. `foundersChannelId` é o canal só dos fundadores dos clubes
+/// escolhidos, onde combinam os horários. Só um campeonato não terminal por (guildId, language).
+model Championship {
+  id                     String               @id @default(uuid())
+  guildId                String
+  language               ChampionshipLanguage
+  format                 ChampionshipFormat   @default(KNOCKOUT)
+  name                   String?
+  prize                  String?
+  teamSize               Int
+  state                  ChampionshipState    @default(ENROLLING)
+  createdByDiscordUserId String
+  foundersChannelId      String?
+  championClubId         String?
+  frozenAt               DateTime?            @db.Timestamptz(3)
+  startedAt              DateTime?            @db.Timestamptz(3)
+  completedAt            DateTime?            @db.Timestamptz(3)
+  cancelledReason        String?
+  cancelledAt            DateTime?            @db.Timestamptz(3)
+  createdAt              DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime             @updatedAt @db.Timestamptz(3)
+
+  entries ChampionshipEntry[]
+  matches ChampionshipMatch[]
+
+  @@index([guildId, language, state])
+  @@index([state])
+}
+
+/// Inscrição de um clube num campeonato (RF-CAM-002). Só o fundador inscreve; um ORGANIZADOR
+/// aprova ou reprova. No máximo 8 aprovadas por campeonato (congela na 8ª).
+model ChampionshipEntry {
+  id                       String                  @id @default(uuid())
+  championshipId           String
+  clubId                   String
+  status                   ChampionshipEntryStatus @default(PENDING)
+  enrolledByDiscordUserId  String
+  decidedByDiscordUserId   String?
+  decisionReason           String?
+  decidedAt                DateTime?               @db.Timestamptz(3)
+  createdAt                DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                @updatedAt @db.Timestamptz(3)
+
+  championship Championship @relation(fields: [championshipId], references: [id], onDelete: Cascade)
+  club         Club         @relation(fields: [clubId], references: [id], onDelete: Restrict)
+
+  @@unique([championshipId, clubId])
+  @@index([clubId])
+  @@index([championshipId, status])
+}
+
+/// Uma das sete partidas da chave (RF-CAM-003). `slot` identifica a posição (ex.: A1, A2, AF, B1,
+/// B2, BF, GF). Os clubes são guardados como ids (sem FK própria aqui, para manter a fundação
+/// enxuta; a integridade fica no serviço). `winnerClubId` é definido no registro do resultado.
+model ChampionshipMatch {
+  id             String                    @id @default(uuid())
+  championshipId String
+  slot           String
+  day            Int
+  scheduledAt    DateTime?                 @db.Timestamptz(3)
+  homeClubId     String?
+  awayClubId     String?
+  homeScore      Int?
+  awayScore      Int?
+  winnerClubId   String?
+  decisionType   ChampionshipDecisionType?
+  state          ChampionshipMatchState    @default(PENDING)
+  roomName       String?
+  roomPassword   String?
+  checkInOpenedAt DateTime?                @db.Timestamptz(3)
+  resultAppliedAt DateTime?                @db.Timestamptz(3)
+  createdAt      DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                  @updatedAt @db.Timestamptz(3)
+
+  championship Championship                     @relation(fields: [championshipId], references: [id], onDelete: Cascade)
+  lineups      ChampionshipLineup[]
+  submissions  ChampionshipResultSubmission[]
+
+  @@unique([championshipId, slot])
+  @@index([championshipId, state])
+}
+
+/// Escalação de um clube para um confronto (RF-CAM-010): titulares (5 ou 6 conforme a modalidade) e
+/// até 3 reservas. `confirmed` marca o check-in próprio de cada jogador; só os confirmados recebem
+/// ou perdem MMR ao final. A escalação fica bloqueada quando o check-in do confronto é aberto.
+model ChampionshipLineup {
+  id            String                @id @default(uuid())
+  matchId       String
+  clubId        String
+  profileId     String
+  discordUserId String
+  role          ChampionshipLineupRole @default(STARTER)
+  confirmed     Boolean               @default(false)
+  confirmedAt   DateTime?             @db.Timestamptz(3)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @db.Timestamptz(3)
+
+  match   ChampionshipMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  profile PlayerProfile     @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@unique([matchId, profileId])
+  @@index([matchId, clubId])
+  @@index([profileId])
+}
+
+/// Registro oficial de resultado por clube (RF-CAM-011): um por clube em cada confronto. Quando as
+/// duas submissões coincidem (vencedor + placar + forma de decisão), o resultado é aplicado; se
+/// divergirem, o confronto vai para `RESULT_DISPUTED` e um ORGANIZADOR decide.
+model ChampionshipResultSubmission {
+  id                       String                   @id @default(uuid())
+  matchId                  String
+  reportingClubId          String
+  winnerClubId             String
+  homeScore                Int
+  awayScore                Int
+  decisionType             ChampionshipDecisionType
+  submittedByDiscordUserId String
+  createdAt                DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                 @updatedAt @db.Timestamptz(3)
+
+  match ChampionshipMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, reportingClubId])
+  @@index([matchId])
+}
+
+/// Situação de um desafio amistoso entre clubes (RF-DES, 2.0.0).
+enum ClubChallengeStatus {
+  OPEN // aberto, aguardando um clube aceitar
+  ACCEPTED // aceito; os dois clubes combinam e jogam
+  PLAYED // resultado registrado e confirmado
+  DECLINED // recusado pelo alvo
+  CANCELLED // cancelado pelo desafiante ou expirado
+}
+
+/// Desafio amistoso entre clubes (RF-DES, 2.0.0): um fundador abre um desafio no canal dos fundadores
+/// — mirando um clube específico ou aberto a uma liga inteira — outro clube aceita, jogam e o
+/// resultado é registrado e confirmado pelos dois lados. Entra no histórico de partidas dos dois
+/// clubes. É AMISTOSO: não altera pontos de liga nem MMR. Como em ChampionshipMatch, os ids de clube
+/// são guardados sem FK própria — a integridade fica no serviço, já que clubes podem ser dissolvidos.
+model ClubChallenge {
+  id                      String              @id @default(uuid())
+  guildId                 String
+  challengerClubId        String
+  opponentClubId          String?
+  targetLeague            ClubLeague?
+  status                  ClubChallengeStatus @default(OPEN)
+  note                    String?
+  challengerScore         Int?
+  opponentScore           Int?
+  winnerClubId            String?
+  challengerLineup        Json?
+  opponentLineup          Json?
+  reportedByDiscordUserId String?
+  reportedByClubId        String?
+  reportChallengerScore   Int?
+  reportOpponentScore     Int?
+  channelId               String?
+  messageId               String?             @unique
+  createdByDiscordUserId  String
+  acceptedByDiscordUserId String?
+  acceptedAt              DateTime?           @db.Timestamptz(3)
+  scheduledAt             DateTime?           @db.Timestamptz(3)
+  reportedAt              DateTime?           @db.Timestamptz(3)
+  playedAt                DateTime?           @db.Timestamptz(3)
+  cancelledAt             DateTime?           @db.Timestamptz(3)
+  expiresAt               DateTime?           @db.Timestamptz(3)
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([guildId, status, createdAt])
+  @@index([challengerClubId, status])
+  @@index([opponentClubId, status])
+  @@index([winnerClubId])
+}

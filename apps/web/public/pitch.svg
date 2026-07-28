@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" fill="none" role="img" aria-label="Campo de futebol estilizado">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d0d0d"/>
+      <stop offset="1" stop-color="#080808"/>
+    </linearGradient>
+    <radialGradient id="flareL" cx="0.12" cy="-0.1" r="0.5">
+      <stop offset="0" stop-color="#F5B301" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F5B301" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flareR" cx="0.9" cy="0.02" r="0.55">
+      <stop offset="0" stop-color="#FFC629" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#FFC629" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5B301" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#F5B301" stop-opacity="0.02"/>
+    </linearGradient>
+    <radialGradient id="ballShine" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFF8E1"/>
+      <stop offset="1" stop-color="#D69A00"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  <rect width="1200" height="600" fill="url(#flareL)"/>
+  <rect width="1200" height="600" fill="url(#flareR)"/>
+
+  <!-- Gramado em perspectiva -->
+  <polygon points="120,560 1080,560 860,150 340,150" fill="url(#turf)" stroke="#F5B301" stroke-opacity="0.5" stroke-width="2"/>
+  <line x1="600" y1="150" x2="600" y2="560" stroke="#F5B301" stroke-opacity="0.35" stroke-width="2"/>
+  <ellipse cx="600" cy="355" rx="120" ry="46" fill="none" stroke="#F5B301" stroke-opacity="0.4" stroke-width="2"/>
+  <polygon points="340,150 460,150 470,235 320,235" fill="none" stroke="#F5B301" stroke-opacity="0.3" stroke-width="2"/>
+  <polygon points="740,150 860,150 880,235 730,235" fill="none" stroke="#F5B301" stroke-opacity="0.3" stroke-width="2"/>
+  <polygon points="300,560 500,560 480,470 330,470" fill="none" stroke="#F5B301" stroke-opacity="0.3" stroke-width="2"/>
+  <polygon points="700,560 900,560 870,470 720,470" fill="none" stroke="#F5B301" stroke-opacity="0.3" stroke-width="2"/>
+
+  <!-- Bola -->
+  <g transform="translate(600 355)">
+    <circle r="34" fill="url(#ballShine)" stroke="#7D5900" stroke-width="2"/>
+    <polygon points="0,-14 13,-4 8,12 -8,12 -13,-4" fill="#1A1A1A"/>
+    <path d="M0,-34 L0,-14 M13,-4 L31,-11 M8,12 L20,28 M-8,12 L-20,28 M-13,-4 L-31,-11" stroke="#1A1A1A" stroke-width="2.5" fill="none"/>
+  </g>
+</svg>

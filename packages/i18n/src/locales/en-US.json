@@ -1,0 +1,60 @@
+{
+  "brand": {
+    "name": "SOPO",
+    "fullName": "Online Match Organization System"
+  },
+  "system": {
+    "ready": "SOPO is ready.",
+    "discordDisabled": "The Discord connection is disabled in this environment.",
+    "unexpectedError": "An unexpected error occurred. The responsible team has been notified.",
+    "outdatedCommand": "This command belongs to an earlier version of SOPO. Wait a few seconds and use the latest command.",
+    "operationInProgress": "⏳ Your previous operation is still in progress. Wait a moment and try again.",
+    "outdatedButton": "This button belongs to an earlier version. Use the latest World Score panel.",
+    "wrongChannel": "This command can only be used in {channelMention}."
+  },
+  "profile": {
+    "create": "Create profile",
+    "alreadyExists": "You already have an active profile.",
+    "choosePosition": "Choose exactly one position for your profile.",
+    "chooseNewPosition": "Choose your new position.",
+    "created": "Profile created with 500 MMR in the {position} position.",
+    "createdRolePending": "The profile was created, but I couldn't update the position role. Let an admin know.",
+    "changed": "Your position was changed to {position}.",
+    "changedRolePending": "The position was saved, but I couldn't update the Discord role. Let an admin know.",
+    "notFound": "This member doesn't have an active profile yet.",
+    "positionLocked": "You can't change your position while you're in an active match.",
+    "personalTitle": "{name}'s score",
+    "position": "Position",
+    "rank": "Rank",
+    "record": "Wins and losses",
+    "winRate": "Win rate",
+    "worldPosition": "World position",
+    "outsideRanking": "Off the World Score due to inactivity",
+    "changePosition": "Change position",
+    "createTitle": "⚽ Create your player profile",
+    "changePositionTitle": "🔁 Change position",
+    "startingRank": "Your career starts with **500 MMR** in the **Amateur** rank.",
+    "positionFooter": "The position can be changed outside of active matches.",
+    "summary": "Your official competitive summary and progress toward the next rank.",
+    "viewRanking": "View World Score",
+    "positionDetails": {
+      "GOALKEEPER": "Protects the team's goal",
+      "DEFENDER": "Organizes the defensive line",
+      "MIDFIELDER": "Connects defense and attack",
+      "FORWARD": "Leads the offensive plays"
+    },
+    "fallbackName": "Player"
+  },
+  "ranking": {
+    "title": "World Score",
+    "description": "SOPO's official player ranking. Ten players per page.",
+    "empty": "No active player appears on the score right now.",
+    "page": "Page {page} of {totalPages} • {totalItems} players",
+    "previous": "Previous",
+    "next": "Next",
+    "myScore": "My score",
+    "publicDescription": "**SOPO's official player ranking.**\nUse the buttons below to create your profile, check your score, or navigate.",
+    "publicFooter": "Automatic update • Brasília time",
+    "ephemeralDescription": "Updated official ranking. Use the arrows to navigate."
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="STRIKERS COMPETITIVE">
+  <defs>
+    <linearGradient id="sc-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFDE6A"/>
+      <stop offset="1" stop-color="#F5B301"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0A0A0A"/>
+  <!-- bold gold shield -->
+  <path d="M64 22 L98 34 V66 C98 89 82 101 64 106 C46 101 30 89 30 66 V34 Z" fill="url(#sc-gold)"/>
+  <!-- soccer ball: dark seat, white ball, single pentagon -->
+  <circle cx="64" cy="61" r="17" fill="#0A0A0A"/>
+  <circle cx="64" cy="61" r="13" fill="#FFFFFF"/>
+  <path d="M64 51.5 l6.2 4.5 -2.4 7.3 -7.6 0 -2.4 -7.3 Z" fill="#0A0A0A"/>
+</svg>

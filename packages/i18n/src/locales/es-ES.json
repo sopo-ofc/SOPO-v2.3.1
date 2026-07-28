@@ -1,0 +1,60 @@
+{
+  "brand": {
+    "name": "SOPO",
+    "fullName": "Sistema De Organización De Partidos Online"
+  },
+  "system": {
+    "ready": "SOPO está listo.",
+    "discordDisabled": "La conexión con Discord está desactivada en este entorno.",
+    "unexpectedError": "Ocurrió un error inesperado. El equipo responsable fue notificado.",
+    "outdatedCommand": "Este comando pertenece a una versión anterior del SOPO. Espera unos segundos y usa el comando más reciente.",
+    "operationInProgress": "⏳ Tu operación anterior todavía está en curso. Espera un momento e inténtalo de nuevo.",
+    "outdatedButton": "Este botón pertenece a una versión anterior. Usa el panel más reciente del Score Mundial.",
+    "wrongChannel": "Este comando solo puede usarse en {channelMention}."
+  },
+  "profile": {
+    "create": "Crear perfil",
+    "alreadyExists": "Ya tienes un perfil activo.",
+    "choosePosition": "Elige exactamente una posición para tu perfil.",
+    "chooseNewPosition": "Elige tu nueva posición.",
+    "created": "Perfil creado con 500 MMR en la posición {position}.",
+    "createdRolePending": "El perfil fue creado, pero no pude actualizar el rol de posición. Avisa a la administración.",
+    "changed": "Tu posición fue cambiada a {position}.",
+    "changedRolePending": "La posición fue guardada, pero no pude actualizar el rol en Discord. Avisa a la administración.",
+    "notFound": "Este miembro todavía no tiene un perfil activo.",
+    "positionLocked": "No puedes cambiar la posición mientras participas en un partido activo.",
+    "personalTitle": "Puntuación de {name}",
+    "position": "Posición",
+    "rank": "Rango",
+    "record": "Victorias y derrotas",
+    "winRate": "Rendimiento",
+    "worldPosition": "Posición mundial",
+    "outsideRanking": "Fuera de la Clasificación Mundial por inactividad",
+    "changePosition": "Cambiar posición",
+    "createTitle": "⚽ Crea tu perfil de jugador",
+    "changePositionTitle": "🔁 Cambiar posición",
+    "startingRank": "Tu carrera comienza con **500 MMR** en el rango **Aficionado**.",
+    "positionFooter": "La posición podrá cambiarse fuera de partidos activos.",
+    "summary": "Tu resumen competitivo oficial y el progreso hasta el próximo rango.",
+    "viewRanking": "Ver clasificación",
+    "positionDetails": {
+      "GOALKEEPER": "Protege la portería del equipo",
+      "DEFENDER": "Organiza la línea defensiva",
+      "MIDFIELDER": "Conecta defensa y ataque",
+      "FORWARD": "Lidera las jugadas ofensivas"
+    },
+    "fallbackName": "Jugador"
+  },
+  "ranking": {
+    "title": "Clasificación Mundial",
+    "description": "Clasificación oficial de jugadores de SOPO. Diez jugadores por página.",
+    "empty": "Ningún jugador activo aparece en la clasificación en este momento.",
+    "page": "Página {page} de {totalPages} • {totalItems} jugadores",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "myScore": "Mi puntuación",
+    "publicDescription": "**Clasificación oficial de jugadores de SOPO.**\nUsa los botones para crear tu perfil, consultar tu puntuación o navegar.",
+    "publicFooter": "Actualización automática • Hora de Brasilia",
+    "ephemeralDescription": "Clasificación oficial actualizada. Usa las flechas para navegar."
+  }
+}

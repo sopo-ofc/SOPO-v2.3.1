@@ -1,0 +1,75 @@
+name: sopo
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: sopo
+      POSTGRES_USER: sopo
+      POSTGRES_PASSWORD: sopo
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sopo -d sopo"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    profiles: [production]
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      SOPO_HOST: 0.0.0.0
+      SOPO_PORT: 3000
+      SOPO_WEB_ORIGIN: https://${SOPO_DOMAIN:-localhost}
+      SOPO_WEB_DIST_DIR: /app/apps/web/dist
+      DATABASE_URL: postgresql://sopo:sopo@postgres:5432/sopo?schema=public
+      JOBS_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  caddy:
+    profiles: [production]
+    image: caddy:2-alpine
+    environment:
+      SOPO_DOMAIN: ${SOPO_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:
